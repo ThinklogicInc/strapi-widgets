@@ -7,9 +7,9 @@ This policy covers the npm package `@thinklogicinc/strapi-plugin-content-tree`. 
 <!-- plugin-specific -->
 | Version | Supported |
 |---|---|
-| 1.0.0 release candidates (`next`) | ✅ until 1.0.0 is released |
-| 0.2.x (from a private feed) | ✅ until 1.0.0 is released |
-| Earlier versions | ❌ Upgrade to the latest release |
+| 1.x | ✅ |
+| 1.0.0 release candidates | ❌ Upgrade to 1.0.0 |
+| 0.x | ❌ Upgrade to 1.0.0 (no changes needed from 0.2.0) |
 <!-- /plugin-specific -->
 
 Before 1.0.0, only the latest 0.x minor release gets fixes. From 1.0.0, fixes go into the latest minor release of the current major version, and the previous major version gets security fixes for 6 months after a new major version is released.

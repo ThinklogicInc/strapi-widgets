@@ -1,6 +1,6 @@
 {
   "name": "@thinklogicinc/strapi-plugin-content-tree",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0",
   "description": "Organize Strapi content entries of any collection type into user-created folders, with search, filters, create, move and reorder inside each folder.",
   "keywords": [
     "strapi",
@@ -60,6 +60,7 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
+    "@playwright/test": "catalog:",
     "@strapi/content-manager": "catalog:",
     "@strapi/design-system": "catalog:",
     "@strapi/icons": "catalog:",

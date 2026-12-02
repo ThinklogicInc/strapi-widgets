@@ -1,5 +1,21 @@
 # @thinklogicinc/strapi-plugin-content-tree
 
+## 1.0.0
+
+### Major Changes
+
+- First stable release, on public npm. The public API is now stable and changes only in a new major version:
+
+  - the plugin ID (`content-tree`) and the configuration keys (`contentTypes`, `maxDepth`, `nameFields`)
+  - the four admin permissions and the admin routes under `/content-tree`
+  - the stored data: the `content_tree_folders` and `content_tree_folder_items` tables and their fields
+
+  No changes from 0.2.0 are needed to upgrade. Install with `npm install @thinklogicinc/strapi-plugin-content-tree`.
+
+### Patch Changes
+
+- Tree changes are now serialized across Strapi instances that share a database. Before, with two or more instances behind a load balancer, two folder moves at the same moment could leave a folder with a wrong path, deeper than `maxDepth`, or in a parent cycle. Every folder, placement and depth-limit change now runs in one transaction that first locks the plugin's settings row (PostgreSQL and MySQL), so a second instance waits for the first to finish and then sees its result. Single-instance setups behave as before.
+
 ## 1.0.0-rc.2
 
 ### Patch Changes

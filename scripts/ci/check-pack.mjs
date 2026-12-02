@@ -5,7 +5,12 @@
  * protocols (`workspace:`, `catalog:`), which npm can't install. Run by the Pack job of
  * templates/plugin-compat.yml, and again on the exact tarball before a release.
  *
- *   node scripts/ci/check-pack.mjs <tarball.tgz>
+ * With --public (a tarball for public npm: the publish workflow, the mirror's packs), its text
+ * files must also carry nothing private: no `<!-- mirror:… -->` markers (the mirror export
+ * resolves them, a plain pack doesn't), no private feed and no link to the private repository.
+ * Feed tarballs keep the private README sections on purpose, so they're checked without it.
+ *
+ *   node scripts/ci/check-pack.mjs [--public] <tarball.tgz>
  */
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -45,12 +50,39 @@ export const manifestProblems = (manifest) =>
       .map(([dep, range]) => `${field}.${dep} is "${range}" (pnpm only; npm can't install it)`)
   );
 
+/** The text files a public tarball's check reads (paths inside the archive, `package/` stripped). */
+export const PUBLIC_TEXT_FILES = ['README.md', 'CHANGELOG.md', 'LICENSE', 'package.json'];
+
+const PRIVATE_PATTERNS = [
+  [/<!--\s*\/?mirror:(private|public)\b/, 'an unresolved mirror marker (pack the exported tree)'],
+  [/pkgs\.dev\.azure\.com\//, 'the private feed'],
+  [
+    /(?<!pkgs\.)dev\.azure\.com\/thinklogicinc\//,
+    'a link to the private Azure DevOps organisation',
+  ],
+  [/\bprivate feed\b/i, 'mentions the private feed'],
+];
+
+/** Private content in a public tarball's text files: `{ name, text }` pairs. */
+export const publicProblems = (files) =>
+  files.flatMap(({ name, text }) =>
+    text
+      .split('\n')
+      .flatMap((line, i) =>
+        PRIVATE_PATTERNS.filter(([pattern]) => pattern.test(line)).map(
+          ([, what]) => `${name}:${i + 1}: ${what}`
+        )
+      )
+  );
+
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 
 if (isMain) {
-  const tarball = process.argv[2];
-  if (!tarball) {
-    console.error('usage: check-pack.mjs <tarball.tgz>');
+  const args = process.argv.slice(2);
+  const isPublic = args.includes('--public');
+  const [tarball, ...rest] = args.filter((arg) => arg !== '--public');
+  if (!tarball || rest.length > 0 || tarball.startsWith('--')) {
+    console.error('usage: check-pack.mjs [--public] <tarball.tgz>');
     process.exit(2);
   }
   const listing = spawnSync('tar', ['-tzf', tarball], { encoding: 'utf8' });
@@ -65,13 +97,22 @@ if (isMain) {
   const manifest = spawnSync('tar', ['-xzOf', tarball, 'package/package.json'], {
     encoding: 'utf8',
   });
+  const texts = isPublic
+    ? PUBLIC_TEXT_FILES.filter((name) => files.includes(name)).map((name) => ({
+        name,
+        text: spawnSync('tar', ['-xzOf', tarball, `package/${name}`], { encoding: 'utf8' }).stdout,
+      }))
+    : [];
   const problems = [
     ...packProblems(files),
     ...(manifest.status === 0 ? manifestProblems(JSON.parse(manifest.stdout)) : []),
+    ...publicProblems(texts),
   ];
   if (problems.length > 0) {
     console.error(`${tarball}:\n  - ${problems.join('\n  - ')}`);
     process.exit(1);
   }
-  console.log(`${tarball}: ${files.length} files, only the allowed ones.`);
+  console.log(
+    `${tarball}: ${files.length} files, only the allowed ones${isPublic ? ', nothing private' : ''}.`
+  );
 }

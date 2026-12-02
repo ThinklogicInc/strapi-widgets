@@ -49,3 +49,6 @@ test-results/
 
 # Windows: SWC native-binding cache (packages/test-utils/src/swc.mjs and the AppHost)
 .swc-cache
+
+# Personal working notes inside the code wiki (setup checklists, session handoffs): never committed
+internal/.support/

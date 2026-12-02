@@ -51,6 +51,20 @@ Other Strapi 5 versions from 5.47.1 on are expected to work; please report an is
 - A locale switch (when the i18n plugin is installed). Placement is per document, so an entry
   has one folder across all its locales.
 
+### Screenshots
+
+Demo content only, on Strapi 5.60.0.
+
+![The Content Tree page: a folder tree in the sidebar, and the Documentation folder with its subfolders and one list of pages and articles, showing each entry's type, status and last editor.](https://raw.githubusercontent.com/ThinklogicInc/strapi-widgets/main/plugins/content-tree/docs/images/folder-view.png)
+
+![The Product updates folder with the Article type picked: the type's own columns, search and filters.](https://raw.githubusercontent.com/ThinklogicInc/strapi-widgets/main/plugins/content-tree/docs/images/type-view.png)
+
+![The Move to folder dialog for two selected entries, with the Landing pages folder chosen.](https://raw.githubusercontent.com/ThinklogicInc/strapi-widgets/main/plugins/content-tree/docs/images/move-to-folder.png)
+
+![An article's edit screen with the Folder panel showing Blog / Product updates and a Change button.](https://raw.githubusercontent.com/ThinklogicInc/strapi-widgets/main/plugins/content-tree/docs/images/folder-panel.png)
+
+![Settings, Content Tree: the enabled content types with how many entries are in folders, the maximum folder depth and the clean-up tool.](https://raw.githubusercontent.com/ThinklogicInc/strapi-widgets/main/plugins/content-tree/docs/images/settings.png)
+
 ## Installation
 
 ```bash
@@ -181,7 +195,7 @@ folders, bulk moves at 200 entries.
 
 ## Roadmap
 
-- Public npm and the Strapi Marketplace from 1.0.0.
+- 1.0.0 is on public npm. Next: a listing on the Strapi Marketplace.
 
 ## License
 
