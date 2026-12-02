@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+.tsbuildinfo
+*.tsbuildinfo
+.DS_Store
+.yalc
+yalc.lock

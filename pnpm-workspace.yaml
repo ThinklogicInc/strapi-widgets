@@ -1,0 +1,152 @@
+# pnpm workspace for every ThinkLogic Strapi plugin (ADR-0002, ADR-0015).
+# pnpm 11+ reads its settings from this file; .npmrc is only for auth and registries.
+
+packages:
+  - packages/*
+  - apps/*
+  - plugins/*
+  # Template for compatibility legs: copied and installed with npm, never in place.
+  - "!apps/compat-app"
+
+# --- Supply chain (ADR-0008; setting names verified in spike S5) ---
+
+# Refuse any version published less than 7 days ago (minutes).
+minimumReleaseAge: 10080
+
+# Dependency install scripts are blocked unless listed here as true. With strictDepBuilds
+# (the default), an install fails on any script that hasn't been reviewed. Add entries in the
+# PR that introduces the dependency, with the reason (S5: the sandbox needs only better-sqlite3).
+strictDepBuilds: true
+allowBuilds:
+  # Native SQLite binary for the sandbox (spike S5).
+  better-sqlite3: true
+  # Their binaries come from optional platform packages, so the scripts aren't needed (S5).
+  esbuild: false
+  "@swc/core": false
+  core-js-pure: false
+  # Testcontainers' Docker client (dockerode). We use the local Docker socket, so these are
+  # not needed: ssh2 and cpu-features only build optional native speed-ups for Docker over SSH,
+  # and protobufjs's postinstall only prints a version notice (reviewed in M2 PR 4).
+  ssh2: false
+  cpu-features: false
+  protobufjs: false
+
+# CI fails on any high (or critical) audit finding (ADR-0008). These two are known and accepted
+# (owner decision, 2026-11-06): both are inside Strapi 5.60.0's own dependencies, only in the
+# dev-only sandbox (never deployed); our plugins ship no runtime dependencies; and fixing them
+# would need major-version overrides of Strapi internals. Review them in the monthly
+# maintenance window, and remove each one when Strapi ships the fix.
+auditConfig:
+  ignoreGhsas:
+    # zod <4.6.6, memory exhaustion on oversized collections. Via Strapi's koa-body (zod 3.x,
+    # no 3.x fix) and @strapi/* (zod 4.4.3).
+    - GHSA-mrhx-c7xc-m3w5
+    # webpack-dev-middleware <7.4.5. Via @strapi/strapi's optional webpack bundler (6.1.3);
+    # the workspace uses Strapi's default Vite bundler.
+    - GHSA-g84c-rxfj-3j2c
+    # react-router >=6.0.0 <7.18.3, ReDoS in matchPath/matchRoutes trailing-slash handling
+    # (published 2026-12-01). No 6.x fix, and Strapi 5 requires react-router 6: via the sandbox
+    # and Strapi's admin. Our plugins only declare react-router-dom as a peer.
+    - GHSA-x8j4-g9rr-8j87
+    # tar >=7.5.22 <8.0.0, UnpackSync hangs after a failing entry (published 2026-12-01). Via
+    # @strapi/data-transfer, which pins tar 7.5.22 and uses only the streaming Parser and Pack,
+    # never UnpackSync. No 7.x fix; tar 8 is a rewrite whose Parser and Pack are not streams, so
+    # an override would break Strapi's import, export and transfer. 7.5.21 isn't a fix either:
+    # its unpack code is the same, only outside the advisory's range.
+    - GHSA-25mm-r35j-6hgm
+    # tar 7.5.22 again (published by 2026-12-02; ADR-0008, "Advisories of 2026-12-02"). Same
+    # package and same path as above, but a different reason for some of them, so read both groups.
+    # All fixed only in tar 8, which would break Strapi's import, export and transfer.
+    #
+    # Extraction (symlink escapes, path reservations, async unpack): Strapi never extracts with
+    # tar (no tar.x, Unpack or UnpackSync), so this code never runs.
+    - GHSA-mhqm-9wj8-w7r4
+    - GHSA-jmj2-9c5q-vw73
+    - GHSA-hqgx-p3r3-2cfg
+    - GHSA-gvrf-jx37-rjv5
+    - GHSA-6wwr-g865-f46r
+    - GHSA-4pf9-5fpx-xmr6
+    - GHSA-3wwj-8j6r-q339
+    - GHSA-98v3-7xjr-fg83
+    - GHSA-7c32-79xj-j3jp
+    # Header parsing (PAX records, NUL bytes, framing, a zstd header): these ARE in tar.Parser,
+    # which Strapi uses to read an archive for `strapi import` and `strapi transfer`. A hostile
+    # archive can make an import misread entries, stall or crash. Accepted because only a
+    # developer running an import on the dev-only sandbox can reach it, with an archive they
+    # chose: no CI job and nothing deployed reads archives, and nothing we ship contains tar.
+    # Never import an archive you didn't make into the sandbox.
+    - GHSA-wpwg-r92p-fjjh
+    - GHSA-rgjp-p5j7-w36x
+    - GHSA-qv2w-fc3h-pm27
+    - GHSA-mpg7-vg3p-wc3m
+    - GHSA-ffhw-4r4q-5cwv
+    - GHSA-72fp-85cc-g945
+    # TEMPORARY (2026-12-02 to 2026-12-03): the same group, but fixed in 7.x by tar 7.5.24
+    # (published 2026-11-26, under the 7-day release age until 2026-12-03). On or after that
+    # date: remove this line and add the override `"tar@>=7.0.0 <7.5.24": 7.5.24` below.
+    - GHSA-ph3c-p786-j4rp
+    # TEMPORARY (2026-12-01 to 2026-12-05): cross-spawn 7.0.x, command injection on Windows
+    # when spawning batch files (critical; published 2026-12-01). Via testcontainers and Strapi's
+    # tooling; dev and CI only (CI runs on Linux), nothing we ship. The fix, 7.1.0, was published
+    # 2026-11-28, under the 7-day release age until 2026-12-05. On or after that date: remove
+    # this line and add the override `"cross-spawn@>=7.0.0 <7.1.0": ^7.1.0` below.
+    - GHSA-ghv9-86vm-4v8m
+
+# Security fixes for transitive dependencies, within the same major version (ADR-0008). Each
+# fixed version is at least 7 days old. Remove an entry once the packages that pull it in ship
+# the fix themselves.
+overrides:
+  # ws 8.x <8.23.0, memory exhaustion via unbounded pong responses (GHSA-37g9-w4hg-h9qr, high).
+  # Via Strapi (data-transfer, email, content-manager). 8.23.0 was published 2026-11-12.
+  "ws@>=8.0.0 <8.23.0": ^8.23.0
+
+# Fail the install on an unsupported Node version instead of only warning.
+engineStrict: true
+
+# Save exact versions; shared versions come from the catalog below.
+savePrefix: ""
+
+# --- One version of each shared dependency (ADR-0015 decision 3) ---
+# Strapi: the newest 5.x at least 7 days old when M2 started. The admin peers match what
+# @strapi/admin pins for that version, so the admin bundle loads a single copy (spike S1).
+# TypeScript matches what @strapi/sdk-plugin and @strapi/typescript-utils pin.
+catalog:
+  "@strapi/strapi": 5.60.0
+  "@strapi/database": 5.60.0
+  "@strapi/plugin-users-permissions": 5.60.0
+  "@strapi/sdk-plugin": 6.1.1
+  # Admin types for plugins that extend the Content Manager (content-tree).
+  "@strapi/content-manager": 5.60.0
+  "@strapi/typescript-utils": 5.60.0
+  "@strapi/design-system": 2.2.4
+  "@strapi/icons": 2.2.4
+  react: 18.3.1
+  react-dom: 18.3.1
+  react-intl: 6.6.2
+  react-router-dom: 6.30.6
+  styled-components: 6.6.0
+  "@types/react": 18.3.31
+  "@types/react-dom": 18.3.7
+  # Database drivers for the sandbox: the versions create-strapi 5.60.0 generates (S1).
+  better-sqlite3: 12.11.1
+  pg: 8.23.1
+  typescript: 5.9.3
+  "@types/node": 24.19.2
+  vitest: 4.1.12
+  # Admin component tests (job-runs v0.7.0): a browser-like DOM and React Testing Library.
+  jsdom: 31.0.1
+  "@testing-library/react": 16.3.3
+  "@testing-library/dom": 10.4.2
+  "@testing-library/user-event": 14.6.13
+  # Admin browser tests (job-runs v0.7.0), run by the compat runner with --e2e. Browsers are
+  # installed separately (`playwright install chromium`); the package has no install script.
+  "@playwright/test": 1.65.1
+  supertest: 7.3.1
+  # Query-string encoding in content-tree's unit tests (the versions Strapi 5.60.0 already locks).
+  qs: 6.16.0
+  "@types/qs": 6.15.1
+  # Postgres for tests (ADR-0011).
+  testcontainers: 12.2.1
+  "@testcontainers/postgresql": 12.2.1
+  "@biomejs/biome": 2.6.4
+  "@changesets/cli": 3.0.3

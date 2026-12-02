@@ -1,0 +1,102 @@
+{
+  "name": "@thinklogicinc/strapi-plugin-content-tree",
+  "version": "1.0.0-rc.2",
+  "description": "Organize Strapi content entries of any collection type into user-created folders, with search, filters, create, move and reorder inside each folder.",
+  "keywords": [
+    "strapi",
+    "strapi-plugin",
+    "content-manager",
+    "folders",
+    "content-tree"
+  ],
+  "license": "MIT",
+  "author": "ThinkLogic",
+  "contributors": [
+    "Gustavo Restani"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ThinklogicInc/strapi-widgets.git",
+    "directory": "plugins/content-tree"
+  },
+  "homepage": "https://github.com/ThinklogicInc/strapi-widgets/tree/main/plugins/content-tree#readme",
+  "bugs": {
+    "url": "https://github.com/ThinklogicInc/strapi-widgets/issues"
+  },
+  "type": "commonjs",
+  "exports": {
+    "./package.json": "./package.json",
+    "./strapi-admin": {
+      "types": "./dist/admin/src/index.d.ts",
+      "source": "./admin/src/index.ts",
+      "import": "./dist/admin/index.mjs",
+      "require": "./dist/admin/index.js",
+      "default": "./dist/admin/index.js"
+    },
+    "./strapi-server": {
+      "types": "./dist/server/src/index.d.ts",
+      "source": "./server/src/index.ts",
+      "import": "./dist/server/index.mjs",
+      "require": "./dist/server/index.js",
+      "default": "./dist/server/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "strapi-plugin build",
+    "watch": "strapi-plugin watch",
+    "watch:link": "strapi-plugin watch:link",
+    "verify": "strapi-plugin verify",
+    "typecheck": "tsc -p admin/tsconfig.json --noEmit && tsc -p server/tsconfig.json --noEmit && tsc -p tests/tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@strapi/content-manager": "catalog:",
+    "@strapi/design-system": "catalog:",
+    "@strapi/icons": "catalog:",
+    "@strapi/sdk-plugin": "catalog:",
+    "@strapi/strapi": "catalog:",
+    "@strapi/typescript-utils": "catalog:",
+    "@types/node": "catalog:",
+    "@types/qs": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "qs": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-intl": "catalog:",
+    "react-router-dom": "catalog:",
+    "styled-components": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@strapi/content-manager": ">=5.47.1 <6",
+    "@strapi/design-system": "^2.0.0-rc.30",
+    "@strapi/icons": "^2.0.0-rc.30",
+    "@strapi/strapi": ">=5.47.1 <6",
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0",
+    "react-intl": "^6.0.0 || ^7.0.0",
+    "react-router-dom": "^6.0.0",
+    "styled-components": "^6.0.0"
+  },
+  "strapi": {
+    "kind": "plugin",
+    "name": "content-tree",
+    "displayName": "Content Tree",
+    "description": "Organize content entries into folders"
+  },
+  "engines": {
+    "node": ">=22.0.0 <25.0.0"
+  }
+}

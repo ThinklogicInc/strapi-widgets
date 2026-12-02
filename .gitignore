@@ -1,0 +1,51 @@
+# Local Claude Code setup (commands, settings): kept on the owner's machine, not versioned yet
+# Matches at any depth (strapi-widgets ignored .claude/ everywhere)
+.claude/
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# Node
+node_modules/
+dist/
+coverage/
+*.tgz
+.turbo/
+.pnpm-store/
+
+# Strapi
+.strapi/
+.tmp/
+apps/*/build/
+apps/*/public/uploads/*
+!apps/*/public/uploads/.gitkeep
+
+# .NET / Aspire
+bin/
+obj/
+*.user
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local build output and databases (the sandbox's replica build, SQLite files).
+.dist-replica/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Test output
+playwright-report/
+test-results/
+
+# Windows: SWC native-binding cache (packages/test-utils/src/swc.mjs and the AppHost)
+.swc-cache

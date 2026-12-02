@@ -1,0 +1,25 @@
+{
+  "name": "strapi-widgets",
+  "private": true,
+  "description": "Workspace for ThinkLogic's Strapi 5 plugins",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=24.0.0 <25.0.0"
+  },
+  "scripts": {
+    "check": "biome ci . && pnpm -r --if-present typecheck && node scripts/check-adapters.mjs && node scripts/check-plugin-docs.mjs",
+    "check-adapters": "node scripts/check-adapters.mjs",
+    "check-plugin-docs": "node scripts/check-plugin-docs.mjs",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "node --test \"scripts/**/*.test.mjs\" && pnpm -r --if-present test",
+    "test:integration": "pnpm -r --if-present run test:integration"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "@changesets/cli": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

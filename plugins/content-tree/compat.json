@@ -1,0 +1,18 @@
+{
+  "floor": "5.47.1",
+  "legs": [
+    { "strapi": "5.47.1", "node": "22.x", "db": "sqlite" },
+    { "strapi": "5.47.1", "node": "24.x", "db": "sqlite" },
+    { "strapi": "5.60.0", "node": "22.x", "db": "sqlite" },
+    { "strapi": "5.60.0", "node": "24.x", "db": "sqlite" },
+    { "strapi": "5.60.0", "node": "24.x", "db": "postgres" },
+    {
+      "strapi": "5.60.0",
+      "node": "24.x",
+      "db": "postgres",
+      "secondInstance": true,
+      "smoke": "compat/race.mjs"
+    }
+  ],
+  "informational": [{ "strapi": "latest-5", "node": "24.x", "db": "sqlite" }]
+}
