@@ -1,0 +1,8 @@
+{
+  "$comment": "Type and API checks (scripts/package-types.mjs, scripts/ci/check-pack.mjs; ADR-0004).",
+  "attw": {
+    "ignoreRules": {
+      "cjs-only-exports-default": "Adopters never import a provider: job-runs loads it by name with require and takes .default when there is one (server/src/providers/resolve.ts), as Strapi loads its own providers."
+    }
+  }
+}

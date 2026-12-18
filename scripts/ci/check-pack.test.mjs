@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { manifestProblems, packProblems, publicProblems } from './check-pack.mjs';
+import {
+  attwArgs,
+  manifestProblems,
+  packKind,
+  packProblems,
+  publicProblems,
+} from './check-pack.mjs';
 
 const good = [
   'package.json',
@@ -28,6 +34,43 @@ test('requires the README, the licence and both bundles', () => {
     'missing: LICENSE',
     'missing: dist/admin/',
   ]);
+});
+
+test('a provider needs its entry point and types instead of the two bundles', () => {
+  const provider = ['package.json', 'README.md', 'LICENSE', 'dist/index.js', 'dist/index.d.ts'];
+  assert.deepEqual(packProblems([...provider, 'dist/store.js', 'CHANGELOG.md'], 'provider'), []);
+  assert.deepEqual(
+    packProblems(['package.json', 'README.md', 'LICENSE', 'dist/index.js'], 'provider'),
+    ['missing: dist/index.d.ts']
+  );
+  assert.deepEqual(packProblems([...provider, 'src/index.ts'], 'provider'), [
+    'not allowed: src/index.ts',
+  ]);
+  // A plugin's layout is not a provider's, and the reverse.
+  assert.deepEqual(packProblems(good, 'provider'), [
+    'missing: dist/index.js',
+    'missing: dist/index.d.ts',
+  ]);
+  assert.deepEqual(packProblems(provider), ['missing: dist/server/', 'missing: dist/admin/']);
+  // A provider kit has a provider's layout.
+  assert.deepEqual(packProblems([...provider, 'dist/conformance/index.js'], 'kit'), []);
+  assert.deepEqual(packProblems(good, 'kit'), [
+    'missing: dist/index.js',
+    'missing: dist/index.d.ts',
+  ]);
+});
+
+test('the kind comes from the packed name: our providers and kits, otherwise a plugin', () => {
+  assert.equal(
+    packKind({ name: '@thinklogicinc/strapi-provider-job-runs-logs-mongodb' }),
+    'provider'
+  );
+  assert.equal(packKind({ name: '@thinklogicinc/strapi-plugin-job-runs' }), 'plugin');
+  assert.equal(packKind({ name: 'strapi-provider-elsewhere' }), 'plugin');
+  assert.equal(packKind({ name: '@thinklogicinc/job-runs-provider-kit' }), 'kit');
+  assert.equal(packKind({ name: '@other/job-runs-provider-kit' }), 'plugin');
+  assert.equal(packKind({ name: '@thinklogicinc/job-runs-provider-kit-extra' }), 'plugin');
+  assert.equal(packKind(null), 'plugin');
 });
 
 test('a packed package.json may not keep workspace: or catalog: ranges', () => {
@@ -83,4 +126,59 @@ test('a public README, changelog and manifest pass', () => {
     ]),
     []
   );
+});
+
+test('attw runs offline on the strict profile by default', () => {
+  const { problems, args } = attwArgs();
+  assert.deepEqual(problems, []);
+  assert.deepEqual(args, [
+    '--no-definitely-typed',
+    '--no-emoji',
+    '--no-color',
+    '--format',
+    'table-flipped',
+    '--profile',
+    'strict',
+  ]);
+});
+
+test('an ignored attw rule or a narrower profile needs a reason', () => {
+  const ok = attwArgs({
+    ignoreRules: { 'false-cjs': 'Strapi loads plugins with require.' },
+    profile: 'node16',
+    profileReason: 'Known gap, on the backlog.',
+  });
+  assert.deepEqual(ok.problems, []);
+  assert.deepEqual(ok.args.slice(-4), ['--profile', 'node16', '--ignore-rules', 'false-cjs']);
+
+  assert.deepEqual(
+    attwArgs({
+      ignoreRules: { 'false-cjs': ' ', 'no-such-rule': 'x' },
+      profile: 'esm-only',
+      extra: 1,
+    }).problems,
+    [
+      'attw: unknown setting extra',
+      'attw: rule false-cjs is ignored without a reason',
+      'attw: unknown rule no-such-rule',
+      'attw: profile esm-only without a profileReason',
+    ]
+  );
+  assert.deepEqual(attwArgs({ profile: 'loose', profileReason: 'x' }).problems, [
+    'attw: unknown profile loose',
+  ]);
+});
+
+test("every published package's attw settings are valid", async () => {
+  const { readChecks, workspacePackageDir } = await import('../package-types.mjs');
+  for (const name of [
+    '@thinklogicinc/strapi-plugin-job-runs',
+    '@thinklogicinc/strapi-plugin-content-tree',
+    '@thinklogicinc/strapi-provider-job-runs-logs-mongodb',
+    '@thinklogicinc/job-runs-provider-kit',
+  ]) {
+    const dir = workspacePackageDir(name);
+    assert.ok(dir, name);
+    assert.deepEqual(attwArgs(readChecks(dir).attw).problems, [], name);
+  }
 });

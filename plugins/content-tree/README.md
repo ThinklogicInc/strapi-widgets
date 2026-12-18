@@ -24,6 +24,8 @@ Every release is installed from its packed tarball into a fresh Strapi app and c
 | 5.47.1 | 22, 24 | SQLite |
 | 5.60.0 | 22, 24 | SQLite |
 | 5.60.0 | 24 | PostgreSQL |
+| 5.64.0 | 22 | SQLite |
+| 5.64.0 | 24 | PostgreSQL |
 
 Other Strapi 5 versions from 5.47.1 on are expected to work; please report an issue if one doesn't.
 

@@ -1,0 +1,29 @@
+{
+  "name": "@thinklogicinc/test-utils",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared test helpers for the workspace: in-process Strapi, Postgres, MongoDB and DocumentDB via Testcontainers, and the compat runner (dev-only, never published)",
+  "type": "module",
+  "exports": {
+    "./strapi": "./src/strapi.mjs",
+    "./postgres": "./src/postgres.mjs",
+    "./mongodb": "./src/mongodb.mjs",
+    "./compat": "./src/compat/lib.mjs",
+    "./vitest/postgres-global-setup": "./src/vitest/postgres-global-setup.mjs",
+    "./vitest/mongodb-global-setup": "./src/vitest/mongodb-global-setup.mjs",
+    "./swc": "./src/swc.mjs"
+  },
+  "scripts": {
+    "test": "vitest run test/unit",
+    "test:integration": "vitest run test/integration"
+  },
+  "dependencies": {
+    "@testcontainers/postgresql": "catalog:",
+    "pg": "catalog:",
+    "testcontainers": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vitest": "catalog:"
+  }
+}

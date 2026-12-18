@@ -1,0 +1,116 @@
+{
+  "name": "@thinklogicinc/strapi-plugin-job-runs",
+  "version": "1.0.0-rc.0",
+  "description": "Records every run of a Strapi background job: status, timing, data and logs.",
+  "keywords": [
+    "strapi",
+    "strapi-plugin",
+    "jobs",
+    "cron",
+    "background-jobs",
+    "logs"
+  ],
+  "license": "MIT",
+  "author": "ThinkLogic",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ThinklogicInc/strapi-widgets.git",
+    "directory": "plugins/job-runs"
+  },
+  "homepage": "https://github.com/ThinklogicInc/strapi-widgets/tree/main/plugins/job-runs#readme",
+  "bugs": {
+    "url": "https://github.com/ThinklogicInc/strapi-widgets/issues"
+  },
+  "type": "commonjs",
+  "exports": {
+    "./package.json": "./package.json",
+    "./strapi-admin": {
+      "types": "./dist/admin/src/index.d.ts",
+      "source": "./admin/src/index.ts",
+      "import": "./dist/admin/index.mjs",
+      "require": "./dist/admin/index.js",
+      "default": "./dist/admin/index.js"
+    },
+    "./strapi-server": {
+      "types": "./dist/server/src/index.d.ts",
+      "source": "./server/src/index.ts",
+      "import": "./dist/server/index.mjs",
+      "require": "./dist/server/index.js",
+      "default": "./dist/server/index.js"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "strapi-server": [
+        "./dist/server/src/index.d.ts"
+      ],
+      "strapi-admin": [
+        "./dist/admin/src/index.d.ts"
+      ]
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "strapi-plugin build && node ../../scripts/package-types.mjs .",
+    "watch": "strapi-plugin watch",
+    "watch:link": "strapi-plugin watch:link",
+    "verify": "strapi-plugin verify",
+    "typecheck": "tsc -p admin/tsconfig.json --noEmit && tsc -p server/tsconfig.json --noEmit && tsc -p tests/tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.mts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "catalog:",
+    "@playwright/test": "catalog:",
+    "@strapi/database": "catalog:",
+    "@strapi/design-system": "catalog:",
+    "@strapi/icons": "catalog:",
+    "@strapi/sdk-plugin": "catalog:",
+    "@strapi/strapi": "catalog:",
+    "@strapi/typescript-utils": "catalog:",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@testing-library/user-event": "catalog:",
+    "@thinklogicinc/job-runs-provider-kit": "workspace:*",
+    "@thinklogicinc/test-utils": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
+    "pino": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-intl": "catalog:",
+    "react-router-dom": "catalog:",
+    "styled-components": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@strapi/design-system": "^2.2.4",
+    "@strapi/icons": "^2.2.4",
+    "@strapi/strapi": "^5.60.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-intl": "^6.6.2",
+    "react-router-dom": "^6.30.6",
+    "styled-components": "^6.6.0"
+  },
+  "strapi": {
+    "kind": "plugin",
+    "name": "job-runs",
+    "displayName": "Job Runs",
+    "description": "Records every run of a Strapi background job: status, timing, data and logs."
+  },
+  "engines": {
+    "node": ">=22.0.0 <27.0.0"
+  }
+}

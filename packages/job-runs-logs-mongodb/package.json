@@ -1,0 +1,65 @@
+{
+  "name": "@thinklogicinc/strapi-provider-job-runs-logs-mongodb",
+  "version": "1.0.0-rc.0",
+  "description": "A MongoDB log store for the job-runs Strapi plugin: run logs in MongoDB or Azure Cosmos DB for MongoDB (vCore).",
+  "keywords": [
+    "strapi",
+    "strapi-provider",
+    "job-runs",
+    "mongodb",
+    "logs"
+  ],
+  "license": "MIT",
+  "author": "ThinkLogic",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ThinklogicInc/strapi-widgets.git",
+    "directory": "packages/job-runs-logs-mongodb"
+  },
+  "homepage": "https://github.com/ThinklogicInc/strapi-widgets/tree/main/packages/job-runs-logs-mongodb#readme",
+  "bugs": {
+    "url": "https://github.com/ThinklogicInc/strapi-widgets/issues"
+  },
+  "type": "commonjs",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/package-types.mjs .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.mts"
+  },
+  "dependencies": {
+    "mongodb": "catalog:"
+  },
+  "peerDependencies": {
+    "@thinklogicinc/strapi-plugin-job-runs": "workspace:^"
+  },
+  "devDependencies": {
+    "@thinklogicinc/job-runs-provider-kit": "workspace:*",
+    "@thinklogicinc/test-utils": "workspace:*",
+    "@thinklogicinc/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.0.0 <27.0.0"
+  }
+}

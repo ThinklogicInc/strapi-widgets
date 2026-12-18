@@ -1,0 +1,83 @@
+# Every public plugin is in the dropdown; add each new one. The title starts with the plugin's
+# folder name: the prefilled title shows both; the reporter keeps one.
+name: Bug report
+description: Something doesn't work as the plugin's README describes.
+title: "[content-tree or job-runs] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. Please check the plugin's README (Troubleshooting) first.
+        **Security problems:** don't report them here; use [private vulnerability reporting](https://github.com/ThinklogicInc/strapi-widgets/security/advisories/new).
+  - type: dropdown
+    id: plugin
+    attributes:
+      label: Plugin
+      options:
+        - Content Tree (@thinklogicinc/strapi-plugin-content-tree)
+        - Job Runs (@thinklogicinc/strapi-plugin-job-runs, its MongoDB log store or provider kit)
+    validations:
+      required: true
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: strapi-version
+    attributes:
+      label: Strapi version
+      placeholder: "5.60.0"
+    validations:
+      required: true
+  - type: input
+    id: node-version
+    attributes:
+      label: Node.js version
+      placeholder: "24.11.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: database
+    attributes:
+      label: Database
+      options:
+        - SQLite
+        - PostgreSQL
+        - MySQL or MariaDB
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Enable the plugin for …
+        2. In the admin, …
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or errors
+      description: The Strapi server log and the browser console, if they show anything.
+      render: shell
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before you submit
+      options:
+        - label: I've removed secrets, tokens and personal data from everything above.
+          required: true

@@ -1,0 +1,8 @@
+{
+  "$comment": "Type and API checks (scripts/package-types.mjs, scripts/ci/check-pack.mjs; ADR-0004).",
+  "attw": {
+    "ignoreRules": {
+      "cjs-resolves-to-esm": "The kit is ES module only (its README says so): its conformance suites run in Vitest, and a CommonJS provider's tests load it with import(). Type-only imports from CommonJS still resolve."
+    }
+  }
+}

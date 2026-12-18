@@ -1,6 +1,6 @@
-# Stages a plugin release on npm. Releases are made in the private repository; its pipeline
-# pushes each release to this repository as one commit with a tag
-# `@thinklogicinc/strapi-plugin-<name>@<version>`, which starts this workflow.
+# Stages a release on npm: a plugin, one of its providers, or its provider kit. Releases are made
+# in the private repository; its pipeline pushes each release to this repository as one commit
+# with a tag `<package>@<version>` per package, and each tag starts this workflow once.
 #
 # - Trusted publishing (OIDC): no npm token is stored anywhere. npm only accepts this workflow
 #   file, from this repository, in the `npm` environment, and only to *stage* a version.
@@ -8,6 +8,10 @@
 #   (`npm stage approve <id>`). Provenance is added by npm.
 # - Two jobs: `build` installs dependencies and packs the plugin without any npm credential;
 #   `stage` gets an OIDC token but runs no code from the repository, only npm on the tarball.
+# - An SBOM (CycloneDX, the package's production dependencies from the lockfile) is made before
+#   staging and kept as the run's `sbom` artifact; the run fails if it doesn't describe the version.
+# - GitHub starts no workflow when more than three tags are pushed at once. The private pipeline
+#   warns when a release has more; then run this workflow by hand for each tag, dry run unticked.
 #
 # Manual runs (Actions → publish → Run workflow) rehearse a release end to end. With "dry run"
 # (the default) they build the branch the run was started on, accept any version that branch
@@ -20,10 +24,12 @@ on:
   push:
     tags:
       - "@thinklogicinc/strapi-plugin-*@*"
+      - "@thinklogicinc/strapi-provider-*@*"
+      - "@thinklogicinc/*-provider-kit@*"
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag, for example @thinklogicinc/strapi-plugin-content-tree@1.0.0
+        description: Release tag, for example @thinklogicinc/strapi-plugin-content-tree@1.0.0 (or a provider's, or a provider kit's)
         required: true
         type: string
       dry_run:
@@ -59,7 +65,7 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # Validates the tag (format, a plugin with that name and version, public version) before
+      # Validates the tag (format, a package with that name and version, public version) before
       # anything else uses it. The tag reaches the script only through the environment.
       - name: Check the release tag
         id: plan
@@ -73,18 +79,43 @@ jobs:
           corepack enable
           pnpm install --frozen-lockfile
 
+      # A plugin has a `verify` script (strapi-plugin verify); a provider or kit doesn't.
       - name: Build, verify and pack
         env:
-          PLUGIN_DIR: ${{ steps.plan.outputs.dir }}
+          PACKAGE_DIR: ${{ steps.plan.outputs.dir }}
         run: |
           set -euo pipefail
-          pnpm --filter "./$PLUGIN_DIR" run build
-          pnpm --filter "./$PLUGIN_DIR" run verify
+          pnpm --filter "./$PACKAGE_DIR" run build
+          pnpm --filter "./$PACKAGE_DIR" run --if-present verify
           mkdir -p "$RUNNER_TEMP/pack"
-          (cd "$PLUGIN_DIR" && pnpm pack --pack-destination "$RUNNER_TEMP/pack")
+          (cd "$PACKAGE_DIR" && pnpm pack --pack-destination "$RUNNER_TEMP/pack")
           # --public: nothing private in the README or changelog (no unresolved mirror markers,
           # no private feed), since this tarball goes to public npm.
           node scripts/ci/check-pack.mjs --public "$RUNNER_TEMP"/pack/*.tgz
+
+      # Before anything is staged, as the private Release stage does (ADR-0008, the SBOM tool).
+      - name: SBOM
+        env:
+          PACKAGE: ${{ steps.plan.outputs.name }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sbom"
+          sbom="$RUNNER_TEMP/sbom/${PACKAGE#@*/}-${VERSION}.cdx.json"
+          pnpm --filter "$PACKAGE" sbom --sbom-format cyclonedx --prod --lockfile-only > "$sbom"
+          described="$(node -e 'console.log(require(process.argv[1]).metadata.component.version)' "$sbom")"
+          if [ "$described" != "$VERSION" ]; then
+            echo "::error::The SBOM describes $described, expected $VERSION"
+            exit 1
+          fi
+          echo "SBOM: $(basename "$sbom")"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: ${{ runner.temp }}/sbom/*.cdx.json
+          if-no-files-found: error
+          retention-days: 90
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

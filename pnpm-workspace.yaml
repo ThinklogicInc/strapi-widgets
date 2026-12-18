@@ -81,16 +81,22 @@ auditConfig:
     - GHSA-mpg7-vg3p-wc3m
     - GHSA-ffhw-4r4q-5cwv
     - GHSA-72fp-85cc-g945
-    # TEMPORARY (2026-12-02 to 2026-12-03): the same group, but fixed in 7.x by tar 7.5.24
-    # (published 2026-11-26, under the 7-day release age until 2026-12-03). On or after that
-    # date: remove this line and add the override `"tar@>=7.0.0 <7.5.24": 7.5.24` below.
-    - GHSA-ph3c-p786-j4rp
-    # TEMPORARY (2026-12-01 to 2026-12-05): cross-spawn 7.0.x, command injection on Windows
-    # when spawning batch files (critical; published 2026-12-01). Via testcontainers and Strapi's
-    # tooling; dev and CI only (CI runs on Linux), nothing we ship. The fix, 7.1.0, was published
-    # 2026-11-28, under the 7-day release age until 2026-12-05. On or after that date: remove
-    # this line and add the override `"cross-spawn@>=7.0.0 <7.1.0": ^7.1.0` below.
-    - GHSA-ghv9-86vm-4v8m
+    # tar 7.5.22 again (published 2026-12-02 to 2026-12-07; ADR-0008, "Advisories of
+    # 2026-12-09"). Fixed only in tar 8. Same two groups as above:
+    #
+    # Extraction (async path reservations, getDirs on a deep symlink linkpath): never runs,
+    # because Strapi never extracts with tar. @strapi/cloud-cli, a new path in this audit, only
+    # creates archives (tar.c).
+    - GHSA-xm6h-2993-3ch9
+    - GHSA-5qxq-cgm8-6j7r
+    - GHSA-343g-5v7x-x325
+    # Decompression (buffering without backpressure, a maxDecompressionRatio bypass): tar.Parser
+    # detects and decompresses a compressed stream itself, so a hostile archive (compressed
+    # twice, or an uncompressed import file holding a compressed stream) reaches it. Same reason
+    # as the header-parsing group: only an import on the dev-only sandbox, with an archive the
+    # developer chose.
+    - GHSA-9hmx-4f52-v64x
+    - GHSA-9239-v992-p74f
 
 # Security fixes for transitive dependencies, within the same major version (ADR-0008). Each
 # fixed version is at least 7 days old. Remove an entry once the packages that pull it in ship
@@ -99,6 +105,18 @@ overrides:
   # ws 8.x <8.23.0, memory exhaustion via unbounded pong responses (GHSA-37g9-w4hg-h9qr, high).
   # Via Strapi (data-transfer, email, content-manager). 8.23.0 was published 2026-11-12.
   "ws@>=8.0.0 <8.23.0": ^8.23.0
+  # tar 7.x <7.5.24, header parsing (GHSA-ph3c-p786-j4rp, high). Via @strapi/data-transfer and
+  # @strapi/cloud-cli (both pin 7.5.22). 7.5.24 was published 2026-11-26. Exact, not ^: tar 7.5.x
+  # is the last line whose Parser and Pack are streams (tar 8 breaks Strapi's import and export).
+  "tar@>=7.0.0 <7.5.24": 7.5.24
+  # vite 4.x-6.x <6.4.6, a network-exposed dev server permits remote code execution
+  # (GHSA-p4f5-76q4-ffq7, critical). Via @strapi/strapi 5.60.0 (pins 6.4.5) and its Vite plugins.
+  # 6.4.6 was published 2026-11-09; Strapi 5.66.0 pins it, so remove this when the dev version
+  # reaches 5.66.0. Exact, not ^: it's the version Strapi itself moved to.
+  "vite@>=6.0.0 <6.4.6": 6.4.6
+  # dompurify 3.x <3.5.0, SAFE_FOR_TEMPLATES bypass (GHSA-hrxw-jjj6-2g2j, high). Via
+  # @strapi/content-manager (pins 3.4.17). 3.5.0 was published 2026-11-22.
+  "dompurify@>=3.0.0 <3.5.0": ^3.5.0
 
 # Fail the install on an unsupported Node version instead of only warning.
 engineStrict: true
@@ -133,6 +151,9 @@ catalog:
   typescript: 5.9.3
   "@types/node": 24.19.2
   vitest: 4.1.12
+  # Tests only: job-runs' pino adapter is checked against the real logger (v0.9.0). The plugin
+  # itself never depends on pino.
+  pino: 10.4.0
   # Admin component tests (job-runs v0.7.0): a browser-like DOM and React Testing Library.
   jsdom: 31.0.1
   "@testing-library/react": 16.3.3
@@ -141,12 +162,27 @@ catalog:
   # Admin browser tests (job-runs v0.7.0), run by the compat runner with --e2e. Browsers are
   # installed separately (`playwright install chromium`); the package has no install script.
   "@playwright/test": 1.65.1
+  # Accessibility checks in the browser tests (job-runs v0.8.1, UI-053). Deque; brings only
+  # axe-core (no dependencies); no install scripts.
+  "@axe-core/playwright": 4.14.1
   supertest: 7.3.1
   # Query-string encoding in content-tree's unit tests (the versions Strapi 5.60.0 already locks).
   qs: 6.16.0
   "@types/qs": 6.15.1
+  # The MongoDB log store's one runtime dependency (job-runs v0.9.0; ADR-0008, "The mongodb
+  # driver"). A range, not an exact version: the published package passes it on to adopters, who
+  # then get the driver's own fixes without a release of ours. Its dependencies: bson,
+  # @mongodb-js/saslprep and mongodb-connection-string-url (all MongoDB's own).
+  mongodb: ^7.9.1
   # Postgres for tests (ADR-0011).
   testcontainers: 12.2.1
   "@testcontainers/postgresql": 12.2.1
   "@biomejs/biome": 2.6.4
   "@changesets/cli": 3.0.3
+  # Type and API checks on every published package (ADR-0004, "Checks on every published
+  # package's types and API"; job-runs v1.0.0 PR 2). Dev only, run on packed tarballs and builds.
+  # attw resolves a tarball's types the way each TypeScript module setting would; API Extractor
+  # writes each package's public API report and bundles declarations where a package opts in.
+  # API Extractor brings its own TypeScript for analysis, separate from the workspace's.
+  "@arethetypeswrong/cli": 0.18.5
+  "@microsoft/api-extractor": 7.60.2

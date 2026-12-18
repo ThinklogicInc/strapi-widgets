@@ -1,0 +1,23 @@
+# Every public plugin is in the dropdown; add each new one. The title starts with the plugin's
+# folder name: the prefilled title shows both; the reporter keeps one.
+name: Question
+description: How do I…? Something the README doesn't answer.
+title: "[content-tree or job-runs] "
+labels: ["question"]
+body:
+  - type: dropdown
+    id: plugin
+    attributes:
+      label: Plugin
+      options:
+        - Content Tree (@thinklogicinc/strapi-plugin-content-tree)
+        - Job Runs (@thinklogicinc/strapi-plugin-job-runs, its MongoDB log store or provider kit)
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you want to do, and what you've tried. Include versions if they matter.
+    validations:
+      required: true

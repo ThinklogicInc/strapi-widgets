@@ -1,0 +1,10 @@
+{
+  "$comment": "Type and API checks (scripts/package-types.mjs, scripts/ci/check-pack.mjs; ADR-0004). Its declarations import only its declared peers, so they aren't bundled.",
+  "attw": {
+    "ignoreRules": {
+      "false-cjs": "Strapi's plugin build (@strapi/sdk-plugin) emits one CommonJS .d.ts for both the .js and .mjs bundles. Strapi loads plugins with require, so the ESM case is only reached by an import in an ES module app, where the types still describe the same API."
+    },
+    "profile": "node16",
+    "profileReason": "Known gap, for the plugin's owner (content-tree backlog): without typesVersions, TypeScript's node10 resolution (Strapi's server tsconfig) finds no types for ./strapi-server and ./strapi-admin. job-runs declares typesVersions for this. Until then, node10 isn't checked."
+  }
+}

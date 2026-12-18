@@ -1,0 +1,16 @@
+{
+  "name": "@thinklogicinc/tsconfig",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared strict TypeScript settings for the workspace's own packages (dev-only, never published)",
+  "files": [
+    "base.json"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p test/tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

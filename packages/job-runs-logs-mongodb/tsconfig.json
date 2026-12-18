@@ -1,0 +1,7 @@
+{
+  "extends": "@thinklogicinc/tsconfig/base.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["src", "test", "vitest.config.mts", "vitest.integration.config.mts"]
+}

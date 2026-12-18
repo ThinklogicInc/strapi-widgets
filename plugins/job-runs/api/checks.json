@@ -1,0 +1,10 @@
+{
+  "$comment": "Type and API checks (scripts/package-types.mjs, scripts/ci/check-pack.mjs; ADR-0004). The declarations import the provider kit, which adopters don't install, so they're bundled with the kit's copied in.",
+  "bundleDeclarations": true,
+  "bundledPackages": ["@thinklogicinc/job-runs-provider-kit"],
+  "attw": {
+    "ignoreRules": {
+      "false-cjs": "Strapi's plugin build (@strapi/sdk-plugin) emits one CommonJS .d.ts for both the .js and .mjs bundles. Strapi loads plugins with require, so the ESM case is only reached by an import in an ES module app, where the types still describe the same API."
+    }
+  }
+}

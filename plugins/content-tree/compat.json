@@ -6,6 +6,8 @@
     { "strapi": "5.60.0", "node": "22.x", "db": "sqlite" },
     { "strapi": "5.60.0", "node": "24.x", "db": "sqlite" },
     { "strapi": "5.60.0", "node": "24.x", "db": "postgres" },
+    { "strapi": "5.64.0", "node": "22.x", "db": "sqlite" },
+    { "strapi": "5.64.0", "node": "24.x", "db": "postgres" },
     {
       "strapi": "5.60.0",
       "node": "24.x",

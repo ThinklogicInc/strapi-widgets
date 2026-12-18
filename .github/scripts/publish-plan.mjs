@@ -2,9 +2,14 @@
  * Checks a release tag before the publish workflow stages it on npm
  * (.github/workflows/publish.yml), and finds what to publish:
  *
- *   - the tag is `@thinklogicinc/strapi-plugin-<name>@<version>` (nothing else is accepted, so the
- *     tag never reaches a shell unchecked)
- *   - a plugin in plugins/ has that package name and exactly that version
+ *   - the tag is `<package>@<version>` for one of our published packages (nothing else is
+ *     accepted, so the tag never reaches a shell unchecked):
+ *       - a plugin, `@thinklogicinc/strapi-plugin-<plugin>`, in plugins/
+ *       - one of its providers, `@thinklogicinc/strapi-provider-<plugin>-…`, in packages/
+ *       - its provider kit, `@thinklogicinc/<plugin>-provider-kit`, in packages/
+ *     A provider or kit must belong to a plugin in this tree (the same rule as `pluginPackageKind`
+ *     in scripts/lib/workspace.mjs; the internal tests check they agree)
+ *   - that package has exactly that version, and isn't private
  *   - the version is public: 1.0.0 or later; this workflow never publishes 0.x versions or 1.0.0
  *     release candidates (a package's first version, a release candidate, is staged by hand)
  *   - pre-releases are staged under the `next` dist-tag, everything else under `latest`
@@ -21,8 +26,10 @@ import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const TAG =
-  /^(@thinklogicinc\/strapi-plugin-[a-z0-9]+(?:-[a-z0-9]+)*)@((\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?)$/;
+const SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*';
+const TAG = new RegExp(
+  `^(@thinklogicinc\\/(?:strapi-plugin-${SLUG}|strapi-provider-${SLUG}|${SLUG}-provider-kit))@((\\d+)\\.(\\d+)\\.(\\d+)(?:-([0-9A-Za-z.-]+))?)$`
+);
 
 /**
  * `{ name, version, distTag }` for a valid public release tag; throws otherwise. With `dryRun`,
@@ -31,7 +38,9 @@ const TAG =
 export const parseReleaseTag = (tag, { dryRun = false } = {}) => {
   const match = TAG.exec(tag ?? '');
   if (!match) {
-    throw new Error('not a release tag (expected @thinklogicinc/strapi-plugin-<name>@<version>)');
+    throw new Error(
+      'not a release tag (expected @thinklogicinc/strapi-plugin-<name>@<version>, a provider or a provider kit)'
+    );
   }
   const [, name, version, major, minor, patch, prerelease] = match;
   const distTag = prerelease ? 'next' : 'latest';
@@ -47,27 +56,59 @@ export const parseReleaseTag = (tag, { dryRun = false } = {}) => {
   return { name, version, distTag };
 };
 
-/** The plugin folder (relative to `root`) whose package.json has this name and version. */
-export const findPlugin = (root, { name, version }) => {
-  const pluginsDir = join(root, 'plugins');
-  const dirs = existsSync(pluginsDir) ? readdirSync(pluginsDir) : [];
-  for (const dir of dirs) {
-    const manifestPath = join(pluginsDir, dir, 'package.json');
-    if (!existsSync(manifestPath)) {
-      continue;
-    }
-    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-    if (manifest.name === name) {
-      if (manifest.version !== version) {
-        throw new Error(`${name} is at ${manifest.version} in this commit, not ${version}`);
-      }
-      if (manifest.private) {
-        throw new Error(`${name} is private`);
-      }
-      return `plugins/${dir}`;
-    }
+/**
+ * `provider`, `kit` or null: whether `packageName` belongs to the plugin `<pluginShortName>`.
+ * Must match `pluginPackageKind` in scripts/lib/workspace.mjs.
+ */
+export const packageKind = (pluginShortName, packageName) => {
+  if (packageName === `@thinklogicinc/${pluginShortName}-provider-kit`) {
+    return 'kit';
   }
-  throw new Error(`no plugin named ${name} in plugins/`);
+  return packageName?.startsWith(`@thinklogicinc/strapi-provider-${pluginShortName}-`)
+    ? 'provider'
+    : null;
+};
+
+/** `{ dir, manifest }` for each folder under `root/<parent>` with a package.json. */
+const manifests = (root, parent) => {
+  const parentDir = join(root, parent);
+  const dirs = existsSync(parentDir) ? readdirSync(parentDir) : [];
+  return dirs
+    .filter((dir) => existsSync(join(parentDir, dir, 'package.json')))
+    .map((dir) => ({
+      dir: `${parent}/${dir}`,
+      manifest: JSON.parse(readFileSync(join(parentDir, dir, 'package.json'), 'utf8')),
+    }));
+};
+
+/**
+ * The folder (relative to `root`) of the package with this name and version: a plugin in
+ * plugins/, or a provider or kit in packages/ that belongs to one of those plugins.
+ */
+export const findPackage = (root, { name, version }) => {
+  const plugins = manifests(root, 'plugins');
+  const pluginShortNames = plugins
+    .map(({ manifest }) => /^@thinklogicinc\/strapi-plugin-([a-z0-9-]+)$/.exec(manifest.name)?.[1])
+    .filter(Boolean);
+  const candidates = [
+    ...plugins,
+    ...manifests(root, 'packages').filter(({ manifest }) =>
+      pluginShortNames.some((short) => packageKind(short, manifest.name))
+    ),
+  ];
+  const found = candidates.find(({ manifest }) => manifest.name === name);
+  if (!found) {
+    throw new Error(
+      `no published package named ${name} in plugins/ or packages/ (or no plugin it belongs to)`
+    );
+  }
+  if (found.manifest.version !== version) {
+    throw new Error(`${name} is at ${found.manifest.version} in this commit, not ${version}`);
+  }
+  if (found.manifest.private) {
+    throw new Error(`${name} is private`);
+  }
+  return found.dir;
 };
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
@@ -79,7 +120,7 @@ if (isMain) {
     if (dryRun) {
       console.log('::notice::Dry run: nothing is staged, and feed-only versions are accepted.');
     }
-    const dir = findPlugin(process.cwd(), release);
+    const dir = findPackage(process.cwd(), release);
     console.log(`Stage ${release.name}@${release.version} from ${dir} under "${release.distTag}"`);
     if (process.env.GITHUB_OUTPUT) {
       appendFileSync(

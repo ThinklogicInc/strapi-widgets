@@ -51,7 +51,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "strapi-plugin build",
+    "build": "strapi-plugin build && node ../../scripts/package-types.mjs .",
     "watch": "strapi-plugin watch",
     "watch:link": "strapi-plugin watch:link",
     "verify": "strapi-plugin verify",

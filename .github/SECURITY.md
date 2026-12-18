@@ -3,6 +3,7 @@
 Each plugin has its own security policy, with its supported versions:
 
 - Content Tree: [plugins/content-tree/SECURITY.md](../plugins/content-tree/SECURITY.md)
+- Job Runs, with its MongoDB log store and provider kit: [plugins/job-runs/SECURITY.md](../plugins/job-runs/SECURITY.md)
 
 ## Reporting a vulnerability
 

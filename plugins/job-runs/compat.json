@@ -1,0 +1,27 @@
+{
+  "floor": "5.60.0",
+  "legs": [
+    { "strapi": "5.60.0", "node": "22.x", "db": "sqlite" },
+    { "strapi": "5.60.0", "node": "24.x", "db": "sqlite" },
+    { "strapi": "5.60.0", "node": "26.x", "db": "sqlite" },
+    { "strapi": "5.60.0", "node": "24.x", "db": "postgres" },
+    {
+      "strapi": "5.60.0",
+      "node": "24.x",
+      "db": "postgres",
+      "mongodb": true,
+      "extraPackages": ["packages/job-runs-logs-mongodb"]
+    },
+    { "strapi": "5.65.0", "node": "22.x", "db": "sqlite" },
+    { "strapi": "5.65.0", "node": "26.x", "db": "sqlite" },
+    { "strapi": "5.65.0", "node": "24.x", "db": "postgres", "e2e": true },
+    {
+      "strapi": "5.65.0",
+      "node": "24.x",
+      "db": "postgres",
+      "mongodb": true,
+      "extraPackages": ["packages/job-runs-logs-mongodb"]
+    }
+  ],
+  "informational": [{ "strapi": "latest-5", "node": "24.x", "db": "sqlite" }]
+}

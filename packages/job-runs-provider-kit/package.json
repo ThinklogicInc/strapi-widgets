@@ -1,0 +1,91 @@
+{
+  "name": "@thinklogicinc/job-runs-provider-kit",
+  "version": "1.0.0-rc.0",
+  "description": "Contracts and conformance suites for writing your own job-runs providers: run stores, log stores, locks and notifiers.",
+  "keywords": [
+    "strapi",
+    "strapi-provider",
+    "job-runs",
+    "conformance"
+  ],
+  "license": "MIT",
+  "author": "ThinkLogic",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ThinklogicInc/strapi-widgets.git",
+    "directory": "packages/job-runs-provider-kit"
+  },
+  "homepage": "https://github.com/ThinklogicInc/strapi-widgets/tree/main/packages/job-runs-provider-kit#readme",
+  "bugs": {
+    "url": "https://github.com/ThinklogicInc/strapi-widgets/issues"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./conformance": {
+      "types": "./src/conformance/index.ts",
+      "default": "./src/conformance/index.ts"
+    },
+    "./helpers": {
+      "types": "./src/helpers/index.ts",
+      "default": "./src/helpers/index.ts"
+    }
+  },
+  "types": "./src/index.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./conformance": {
+        "types": "./dist/conformance/index.d.ts",
+        "default": "./dist/conformance/index.js"
+      },
+      "./helpers": {
+        "types": "./dist/helpers/index.d.ts",
+        "default": "./dist/helpers/index.js"
+      },
+      "./package.json": "./package.json"
+    },
+    "types": "./dist/index.d.ts",
+    "typesVersions": {
+      "*": {
+        "conformance": [
+          "./dist/conformance/index.d.ts"
+        ],
+        "helpers": [
+          "./dist/helpers/index.d.ts"
+        ]
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/package-types.mjs .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@strapi/strapi": "^5.60.0"
+  },
+  "devDependencies": {
+    "@strapi/strapi": "catalog:",
+    "@thinklogicinc/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.0.0 <27.0.0"
+  }
+}
