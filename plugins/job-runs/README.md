@@ -2,7 +2,6 @@
 
 Track every run of your Strapi background jobs: status, timing, custom data, and the logs written while each job ran. Browse it all in the Strapi admin.
 
-
 **Contents:** [Overview](#overview) · [Configuration](#configuration) · [Moving from Strapi cron](#moving-from-strapi-cron) · [Gotchas](#gotchas) · [Issues, security and contributing](#issues-security-and-contributing) · [License](#license)
 
 ---
@@ -17,7 +16,7 @@ Track every run of your Strapi background jobs: status, timing, custom data, and
 - **Singleton jobs:** when several instances of your app run the same job, it runs on only one of them at a time (needs Postgres).
 - **Admin UI:** see jobs, run history, data and logs, and start a run by hand, controlled by Strapi admin permissions.
 - **Pluggable storage:** run history and logs live in your Strapi database by default. Logs can be sent to another store (for example MongoDB) through providers.
-- **Notifications, opt-in:** you choose exactly which jobs and which events (failed, recovered, abandoned and so on) notify you, and through which channels. Nothing is sent until you add a rule. Delivery is reliable: notifications are queued in the database and retried, even across restarts and multiple instances. Email and Slack notifiers are planned, and **you can write your own notifier** for any other channel in a few dozen lines.
+- **Notifications, opt-in:** you choose exactly which jobs and which events (failed, recovered, abandoned and so on) notify you, and through which channels. Nothing is sent until you add a rule. Delivery is reliable: notifications are queued in the database and retried, even across restarts and multiple instances. A built-in notifier writes to `strapi.log`, and **you can write your own notifier** for any channel in a few dozen lines.
 - **Run events for your own code:** every run outcome is also emitted on `strapi.eventHub` as a CloudEvents 1.0 event.
 - **No telemetry.** The plugin collects nothing about you or your app.
 
@@ -45,7 +44,7 @@ Track every run of your Strapi background jobs: status, timing, custom data, and
 |---|---|
 | Strapi | 5.60.0 or later (5.x) |
 | Node.js | 22, 24 or 26 (and what your Strapi version supports) |
-| Database | **Postgres** is fully supported. **SQLite** works, but singleton jobs then run without a lock (a warning is logged). **MySQL/MariaDB** isn't tested yet; planned after 1.0. |
+| Database | **Postgres** is fully supported. **SQLite** works, but singleton jobs then run without a lock (a warning is logged). **MySQL/MariaDB** isn't tested: with Strapi on MySQL or MariaDB, the built-in `strapi-db` run and log stores write to that database, and singleton jobs run without a lock (`auto` picks `none`; a warning is logged). If you need singleton jobs across instances there, use a [lock provider package](#singleton-locking). |
 
 ### Tested versions
 
@@ -56,29 +55,11 @@ Every release is installed from its packed tarball into a fresh Strapi app and c
 | 5.60.0 | 22, 24, 26 | SQLite |
 | 5.60.0 | 24 | PostgreSQL |
 | 5.60.0 | 24 | PostgreSQL, with the MongoDB log store (MongoDB 9.0) |
-| 5.65.0 | 22, 26 | SQLite |
-| 5.65.0 | 24 | PostgreSQL |
-| 5.65.0 | 24 | PostgreSQL, with the MongoDB log store (MongoDB 9.0) |
+| 5.66.0 | 22, 26 | SQLite |
+| 5.66.0 | 24 | PostgreSQL |
+| 5.66.0 | 24 | PostgreSQL, with the MongoDB log store (MongoDB 9.0) |
 
-The PostgreSQL checks include singleton jobs, and the 5.65.0 PostgreSQL check also runs the admin pages in a browser. Other Strapi 5 versions from 5.60.0 on are expected to work; please report an issue if one doesn't.
-
-### Feature availability
-
-| Feature | Available from |
-|---|---|
-| Job registry, runner, Strapi cron scheduling, run history in the Strapi database | 0.2.0 |
-| Run events on `strapi.eventHub` (CloudEvents 1.0) | 0.2.0 |
-| Singleton jobs (Postgres advisory locks) | 0.3.0 |
-| Log capture (`ctx.log`, `strapi.log`, `captureLog`) | 0.4.0 |
-| Retention, abandoned-run detection, safe shutdown | 0.5.0 |
-| Notification delivery (queue and retries), built-in `log` notifier, custom notifier contract (experimental) | 0.5.0 |
-| Admin API and permissions | 0.6.0 |
-| Admin UI: jobs, runs, logs | 0.7.0 |
-| Admin UI: "Run now", live refresh, settings page | 0.8.0 |
-| MongoDB log store, pino and Winston adapters | 0.9.0 |
-| A structured `info` line for each run that starts | 1.0.0 |
-| Public release on npm and the Strapi Marketplace | 1.0.0 |
-| Email and Slack notifiers; the notifier contract becomes stable | 1.1.0 |
+The PostgreSQL checks include singleton jobs, and the 5.66.0 PostgreSQL check also runs the admin pages in a browser. Other Strapi 5 versions from 5.60.0 on are expected to work; please report an issue if one doesn't.
 
 ### Install
 
@@ -107,7 +88,7 @@ export default {
     strapi.plugin("job-runs").service("registry").register({
       name: "nightly-report",        // lowercase kebab-case, unique
       schedule: "0 0 2 * * *",       // cron expression (seconds field optional)
-      singleton: true,               // run on one instance at a time (from 0.3.0)
+      singleton: true,               // run on one instance at a time
       async run(ctx) {
         ctx.log.info("Building report");
         const rows = await buildReport({ signal: ctx.signal });
@@ -155,11 +136,11 @@ const job: JobDefinition<{ rows: number }> = { name: "nightly-report", async run
 | `name` | string | — (required) | Lowercase kebab-case (`^[a-z0-9]+(-[a-z0-9]+)*$`), at most 100 characters, unique. The `job-runs:` prefix is reserved. |
 | `description` | string | — | Shown in the admin |
 | `schedule` | cron expression | — | Leave it out for jobs you only start from code or the admin. An invalid expression throws when the job is registered. |
-| `singleton` | boolean | `false` | At most one run at a time across all instances (Postgres). From 0.3.0. |
+| `singleton` | boolean | `false` | At most one run at a time across all instances (Postgres). |
 | `overlap` | `"skip"` \| `"allow"` | `"skip"` | Whether a new run may start while the same job is still running **on the same instance** |
 | `timeoutMs` | integer | — | Aborts `ctx.signal` after this many milliseconds (at most 2,147,483,647). The run is recorded as `failed` with a `TimeoutError`, even if the job then finishes. |
 | `captureStack` | boolean | `false` | Save error stack traces. They include absolute file paths on your server, and admins with the `read` permission see them; see [Gotchas](#gotchas). |
-| `retention` | `{ days?, maxRuns? }` | the plugin defaults | Per-job retention, replacing `config.retention` for this job. From 0.5.0. |
+| `retention` | `{ days?, maxRuns? }` | the plugin defaults | Per-job retention, replacing `config.retention` for this job. |
 | `run(ctx)` | async function | — (required) | The work |
 
 **A run fails only when `run()` throws** (or times out, or loses its lock). A job that catches its own errors and only logs them is recorded as `succeeded`, which is common in tasks written for Strapi cron. Let errors through when nothing useful happened, and record partial failures as data, so the run list shows them:
@@ -174,7 +155,7 @@ async run(ctx) {
 },
 ```
 
-**`register()` throws** when a definition is invalid: a bad or duplicate name, a wrong type, an unknown option, or an option your installed version doesn't support yet (for example, `singleton` before 0.3.0). A job never runs without an option it asked for.
+**`register()` throws** when a definition is invalid: a bad or duplicate name, a wrong type, or an unknown option. A job never runs without an option it asked for.
 
 **The job context (`ctx`):**
 
@@ -183,14 +164,14 @@ async run(ctx) {
 | `ctx.runId` | The run's ID (a sortable ULID string) |
 | `ctx.trigger` | `"schedule"`, `"manual"`, `"boot"` or `"api"` |
 | `ctx.signal` | `AbortSignal`, aborted on timeout, on shutdown, or if a singleton lock is lost. **Your job should check it.** On timeout, `ctx.signal.reason` is an error named `TimeoutError`; when a singleton job's lock is lost, it's a `LockLostError`. Whichever happens first is the reason, and the run is recorded as `failed` with it. |
-| `ctx.log.debug/info/warn/error(message, context?)` | Saves the line with the run (from 0.4.0; see [Run logs](#run-logs)) and writes it to `strapi.log` as `[job-runs] <job> <runId>: <message>`. Sensitive values are removed from `context`. |
+| `ctx.log.debug/info/warn/error(message, context?)` | Saves the line with the run (see [Run logs](#run-logs)) and writes it to `strapi.log` as `[job-runs] <job> <runId>: <message>`. Sensitive values are removed from `context`. |
 | `ctx.setData(patch)` | Shallow-merges a plain object into the run's data, saved when the run ends. Sensitive values are removed; data larger than `maxDataBytes` is replaced by `{ _jobRuns: { dataTooLarge: { bytes, maxBytes } } }`. The `_jobRuns` key is reserved. |
 | `ctx.setSummary(text)` | One-line summary shown in run lists (newlines become spaces; at most 255 characters) |
 | `ctx.skip(reason)` | Marks the run as `skipped` (for example, "no new orders"); then return from the job |
 
 ### Run logs
 
-Each run keeps its own copy of the lines logged while it ran (from 0.4.0), saved through the log store.
+Each run keeps its own copy of the lines logged while it ran, saved through the log store.
 
 > **Only three sources are captured:** `ctx.log`, `strapi.log`, and your own logger **if you connect it** (with an adapter or `captureLog`, below). If your app logs through its own pino or Winston instance and you don't connect it, its runs' logs stay nearly empty. Plain `console.*` output is never captured.
 
@@ -210,7 +191,7 @@ const run = getCurrentRun(); // { runId, jobName } inside a run, otherwise null
 captureLog("warn", "retrying upload", { attempt: 2 }); // saved with the current run, if any
 ```
 
-**pino and Winston adapters** (from 0.9.0) connect your own logger once, instead of calling `captureLog` yourself. They need no extra package: the plugin doesn't depend on either logger. Lines logged inside a run are saved with `source: "host-logger"`, with sensitive values removed and stack traces cut unless the job sets `captureStack` (also inside an `err` object). Lines logged outside a run only go where they always went.
+**pino and Winston adapters** connect your own logger once, instead of calling `captureLog` yourself. They need no extra package: the plugin doesn't depend on either logger. Lines logged inside a run are saved with `source: "host-logger"`, with sensitive values removed and stack traces cut unless the job sets `captureStack` (also inside an `err` object). Lines logged outside a run only go where they always went.
 
 ```ts
 import pino from "pino";
@@ -252,18 +233,18 @@ export const logger = pino(
 
 ### Admin pages
 
-From 0.7.0, **Job Runs** in the admin's main menu (for admins with "Read job runs") opens these pages:
+**Job Runs** in the admin's main menu (for admins with "Read job runs") opens these pages:
 
 - **Jobs:** every registered job with its schedule in words, its latest run, status and duration. Singleton jobs and the plugin's own maintenance job are marked.
-- **A job:** its settings (schedule, timeout, overlap, retention) and its runs, newest first, filtered by status, 20 a page. From 0.8.0, **Run now** starts it (for admins with "Trigger jobs and maintenance"), and the newest runs refresh every 5 seconds, so runs started anywhere appear on their own.
-- **A run:** its status, times, trigger (with the admin's name for runs started from the admin), instance, summary and error; its log lines, filtered by level and source, 100 at a time; and its data. From 0.8.0, a run in progress refreshes every 5 seconds, with its new log lines, until it finishes.
-- **Settings** (from 0.8.0; in Strapi's Settings menu under *Job Runs*, and linked from the jobs page): the configuration in effect, read-only: the stores and the lock with their health, how many locks this instance holds, the run and log limits, retention and the maintenance schedule. Provider options never appear: they can hold connection strings and tokens. **Run maintenance** runs the maintenance job now, after a confirmation.
+- **A job:** its settings (schedule, timeout, overlap, retention) and its runs, newest first, filtered by status, 20 a page. **Run now** starts it (for admins with "Trigger jobs and maintenance"), and the newest runs refresh every 5 seconds, so runs started anywhere appear on their own.
+- **A run:** its status, times, trigger (with the admin's name for runs started from the admin), instance, summary and error; its log lines, filtered by level and source, 100 at a time; and its data. A run in progress refreshes every 5 seconds, with its new log lines, until it finishes.
+- **Settings** (in Strapi's Settings menu under *Job Runs*, and linked from the jobs page): the configuration in effect, read-only: the stores and the lock with their health, how many locks this instance holds, the run and log limits, retention and the maintenance schedule. Provider options never appear: they can hold connection strings and tokens. **Run maintenance** runs the maintenance job now, after a confirmation.
 
 Lists show relative times, with the exact time on hover; the run page shows exact times in your browser's timezone with the UTC offset. Banners say when history is for this instance only (an instance-scoped store such as SQLite), when cron is off on this instance, and when singleton jobs aren't protected (the `none` lock). Log messages, data and errors are shown as plain text, never as HTML. Auto-refresh pauses while the page is hidden (another tab, or the window minimised) and catches up when you come back. Buttons you don't have the permission for are hidden; the server checks the permission on every action too.
 
 ### Maintenance
 
-From 0.5.0, the plugin's own singleton job `job-runs:maintenance` runs on `maintenance.schedule` (hourly) on instances with cron on. It shows up with your jobs and keeps its own history for a week. Each pass:
+The plugin's own singleton job `job-runs:maintenance` runs on `maintenance.schedule` (hourly) on instances with cron on. It shows up with your jobs and keeps its own history for a week. Each pass:
 
 - deletes runs past their retention (the job's own `retention`, or `config.retention`), with their log lines, in batches; running runs are never deleted
 - deletes leftover log lines older than the longest `days` plus one day (only when every retention rule has `days`)
@@ -274,7 +255,7 @@ Run it yourself with `strapi.plugin("job-runs").service("runner").runMaintenance
 
 ### Shutdown
 
-When Strapi stops (SIGTERM or SIGINT, for example a redeploy), the plugin, from 0.5.0:
+When Strapi stops (SIGTERM or SIGINT, for example a redeploy), the plugin:
 
 1. stops scheduling runs, and refuses to start new ones
 2. aborts `ctx.signal` on every running job, with an error named `ShutdownError`
@@ -284,7 +265,7 @@ When Strapi stops (SIGTERM or SIGINT, for example a redeploy), the plugin, from 
 
 Jobs that check `ctx.signal` stop cleanly; the others are cut off when Strapi exits.
 
-**Run statuses:** `running`, `succeeded`, `failed`, `skipped`, `interrupted` (stopped by a shutdown). The admin also flags runs as *abandoned* (no heartbeat) and *did not stop after timeout*. `will-retry` is **reserved** (in the `RunStatus` type from 1.0.0): no run has it before 1.2.0, which adds a way for a job to say it failed but its next run will fix it. If your code switches over statuses, treat `will-retry` like `failed` now.
+**Run statuses:** `running`, `succeeded`, `failed`, `skipped`, `interrupted` (stopped by a shutdown). The admin also flags runs as *abandoned* (no heartbeat) and *did not stop after timeout*. `will-retry` is **reserved** in the `RunStatus` type: no run has it yet. If your code switches over statuses, treat `will-retry` like `failed`.
 
 ### Scheduling
 
@@ -317,11 +298,11 @@ strapi.eventHub.on("job-runs.run.failed", async (event: JobRunEvent) => {
 | `job-runs.run.succeeded` | A run succeeded |
 | `job-runs.run.failed` | A run failed, timed-out runs included |
 | `job-runs.run.timed-out` | `timeoutMs` was reached; the job may still be running |
-| `job-runs.run.abandoned` | Maintenance found a running run with no heartbeat (once per run; from 0.5.0) |
-| `job-runs.run.interrupted` | Shutdown stopped a run (from 0.5.0) |
-| `job-runs.run.recovered` | A run succeeded after the job's previous run failed (from 0.5.0) |
+| `job-runs.run.abandoned` | Maintenance found a running run with no heartbeat (once per run) |
+| `job-runs.run.interrupted` | Shutdown stopped a run |
+| `job-runs.run.recovered` | A run succeeded after the job's previous run failed |
 
-- `data` holds the run: `runId`, `jobName`, `status`, `trigger`, `instance`, `startedAt`, `finishedAt`, `durationMs`, `summary`, `error` (sensitive values removed), `consecutiveFailures` (from 0.5.0 kept per job in the database: failed runs in a row, this one included, at most 100) and `adminUrl` (`null` until the admin UI arrives).
+- `data` holds the run: `runId`, `jobName`, `status`, `trigger`, `instance`, `startedAt`, `finishedAt`, `durationMs`, `summary`, `error` (sensitive values removed), `consecutiveFailures` (kept per job in the database: failed runs in a row, this one included, at most 100) and `adminUrl` (always `null`).
 - Events are emitted **without waiting** for your listeners, and a listener that throws is logged without affecting the run. Don't rely on their order.
 - `skipped` runs and refused starts emit nothing.
 - The event model is frozen at 1.0. New event types and new `data` fields may arrive in minor versions, so ignore fields you don't know.
@@ -339,7 +320,7 @@ Its structured fields are under one key, `jobRuns`: `{ event: "run.started", job
 
 How to notice a job that fails or goes quiet, best first:
 
-- **Notifications** (from 0.5.0): a rule on `job-runs.run.failed` and `job-runs.run.abandoned` for the jobs you care about. See [Notifications](#notifications).
+- **Notifications:** a rule on `job-runs.run.failed` and `job-runs.run.abandoned` for the jobs you care about. See [Notifications](#notifications).
 - **Your own listener** on the [run events](#run-events), for example to send a metric or call your alerting service.
 - **Run history:** the admin pages, or your own query on the run store, for "no `succeeded` run of `nightly-report` in 25 hours".
 - **Log-based monitoring you already have:** the run-start `info` line above (from 1.0.0). Alert on a missing start, not on a missing "lock acquired" line: a singleton that doesn't get the lock writes no `info` line on that instance, by design.
@@ -350,7 +331,7 @@ If your app already logs its own line per tick and alerts on it, keep that line 
 
 ## Configuration
 
-All options are set under `config` in `config/plugins.ts`. **The whole config is checked at startup.** An invalid value stops Strapi with a message naming the option. An option from a later version (see [Feature availability](#feature-availability)) is rejected as unknown until your installed version supports it.
+All options are set under `config` in `config/plugins.ts`. **The whole config is checked at startup.** An invalid value stops Strapi with a message naming the option. An unknown option is rejected too.
 
 | Option | Default | Description |
 |---|---|---|
@@ -371,7 +352,7 @@ All options are set under `config` in `config/plugins.ts`. **The whole config is
 | `redactKeys` | `[]` | Extra key names to remove from data, errors and log context. The built-ins are `password`, `secret`, `token`, `authorization`, `cookie` and API keys. A key is removed when it **contains** one of them, ignoring case, `-` and `_` (`accessToken`, `DB_PASSWORD`). |
 | `redact` | — | Optional function `(value, path) => value`, called for every value left after `redactKeys` (and for error messages). If it throws, the value is removed. |
 | `maintenance` | `{ schedule: "0 0 * * * *" }` | When the `job-runs:maintenance` job runs retention and the abandoned-run check (hourly, on instances with cron on) |
-| `notifications` | off | Notifiers, routing rules and delivery settings (from 0.5.0). **Opt-in:** nothing is sent until you add a rule naming the events and jobs you care about. See [Notifications](#notifications). |
+| `notifications` | off | Notifiers, routing rules and delivery settings. **Opt-in:** nothing is sent until you add a rule naming the events and jobs you care about. See [Notifications](#notifications). |
 
 ### Storage providers
 
@@ -380,22 +361,22 @@ All options are set under `config` in `config/plugins.ts`. **The whole config is
   config: {
     runStore: { provider: "strapi-db" },
     logStore: {
-      provider: "@thinklogicinc/strapi-provider-job-runs-logs-mongodb", // from 0.9.0
+      provider: "@thinklogicinc/strapi-provider-job-runs-logs-mongodb",
       providerOptions: { uri: env("JOB_RUNS_MONGO_URI"), database: "job_runs" },
     },
   },
 }
 ```
 
-- `strapi-db` (built in) stores data in two tables in your Strapi database: `job_runs_runs` and `job_runs_log_entries`. From 0.5.0 two more tables are always in the Strapi database, whatever stores you choose: `job_runs_notifications` (the notification outbox) and `job_runs_job_state` (each job's last outcome and failure streak).
+- `strapi-db` (built in) stores data in two tables in your Strapi database: `job_runs_runs` and `job_runs_log_entries`. Two more tables are always in the Strapi database, whatever stores you choose: `job_runs_notifications` (the notification outbox) and `job_runs_job_state` (each job's last outcome and failure streak).
 - Add-on providers are separate packages, referenced by package name and resolved from your app's root. A provider that can't be loaded or fails to start stops Strapi with an error naming it.
-- **MongoDB log store (from 0.9.0):** `@thinklogicinc/strapi-provider-job-runs-logs-mongodb` stores log lines in MongoDB 7.0 or later, or in Azure Cosmos DB for MongoDB (vCore); run records stay in `runStore`. Install it next to the plugin, with the same major version as the plugin. Its own README lists the options, the two indexes it needs and the database user's permissions.
+- **MongoDB log store:** `@thinklogicinc/strapi-provider-job-runs-logs-mongodb` stores log lines in MongoDB 7.0 or later, or in Azure Cosmos DB for MongoDB (vCore); run records stay in `runStore`. Install it next to the plugin, with the same major version as the plugin. Its own README lists the options, the two indexes it needs and the database user's permissions.
 - On SQLite, the history belongs to that one app instance, and the plugin logs a warning saying so at startup.
 - **Keep provider secrets in environment variables.** The plugin never logs them or shows them in the admin.
 
 ### Sizing
 
-Log lines take most of the space; the run table stays small (about 400 bytes per run). Measured per stored log line, data and indexes together (job-runs 0.9.0):
+Log lines take most of the space; the run table stays small (about 400 bytes per run). Per stored log line, data and indexes together:
 
 | Log line | SQLite | Postgres | MongoDB log store |
 |---|---|---|---|
@@ -405,8 +386,6 @@ Log lines take most of the space; the run table stays small (about 400 bytes per
 So with the default retention (the last 500 runs of each job, for up to 30 days), a job logging 200 typical lines per run keeps about 50 MB on Postgres. A job that hits the caps on every line of every run (1,000 lines with 4 KB of context each) keeps about 2.9 GB. If your jobs log that much, lower `logLimits.maxContextBytes`, `logLimits.maxEntriesPerRun` or the job's `retention`, or move logs to the MongoDB log store.
 
 **Frequent jobs need their own retention.** The default keeps 500 runs per job: about 20 days for an hourly job, but only about 3.5 days for a job every 10 minutes (144 runs a day). Set `retention` on such a job, for example `{ days: 14, maxRuns: 2500 }`; keep the default for the rest.
-
-Reading stays fast at volume: with 2.5 million stored lines, every admin page's query took a few milliseconds, and paging through a 100,000-line run costs the same at page 50 as at page 1.
 
 ### Singleton locking
 
@@ -438,7 +417,7 @@ How a singleton job behaves:
 <!-- sync:notifier-config: keep this section in step with the notifier contract and configuration. Update it whenever either changes. -->
 ### Notifications
 
-> Available from **0.5.0** with the built-in `log` notifier. The email and Slack notifiers arrive in **1.1.0**. The notifier contract is **experimental until 1.1.0**, so these options may still change before then.
+> One notifier is built in: `log`, which writes to `strapi.log`. For any other channel, install a notifier package or [write your own](#writing-a-custom-notifier). The notifier contract is **experimental**: it may change in a minor version, so check the release notes before you upgrade if you use a custom notifier.
 
 Notifications are **opt-in**. You define named **notifiers** (where messages go), then **rules** that say exactly which events, for which jobs, go to which notifiers. Nothing is sent without a matching rule.
 
@@ -454,36 +433,28 @@ export default ({ env }) => ({
           // Built in: writes notifications to strapi.log. Handy for development.
           "dev-log": { provider: "log" },
 
-          // Email through your Strapi Email plugin setup (from 1.1.0)
-          "ops-email": {
-            provider: "@thinklogicinc/strapi-provider-job-runs-notifier-email",
-            providerOptions: { to: ["ops@example.com"] },
-          },
-
-          // Slack incoming webhook (from 1.1.0). The URL is a secret: keep it in the environment.
-          "ops-slack": {
-            provider: "@thinklogicinc/strapi-provider-job-runs-notifier-slack",
-            providerOptions: { webhookUrl: env("SLACK_WEBHOOK_URL") },
+          // A notifier package, referenced by its name (see "Writing a custom notifier").
+          // Its options are its own. A webhook URL is a secret: keep it in the environment.
+          "ops-chat": {
+            provider: "my-company-chat-notifier",
+            providerOptions: { webhookUrl: env("CHAT_WEBHOOK_URL") },
             maxConcurrency: 1,
             sendTimeoutMs: 5000,
           },
-
-          // Any custom notifier, referenced by package name. Its options are entirely its own.
-          // "on-call": { provider: "my-company-pager-notifier", providerOptions: { /* … */ } },
         },
         rules: [
           {
             name: "nightly-failures",
             events: ["job-runs.run.failed", "job-runs.run.recovered"],
             jobs: ["nightly-report", "search-reindex"],
-            notifiers: ["ops-email", "ops-slack"],
+            notifiers: ["ops-chat"],
             // policy: "on-change" (default): one message when a job starts failing, one when it recovers
           },
           {
             name: "anything-abandoned",
             events: ["job-runs.run.abandoned"],
             jobs: "*", // every job, chosen deliberately
-            notifiers: ["ops-slack"],
+            notifiers: ["ops-chat", "dev-log"],
             policy: "every",
           },
         ],
@@ -520,7 +491,7 @@ export default ({ env }) => ({
 <!-- sync:custom-notifier: keep this section in step with the notifier contract. Update it whenever NotifierModule, Notifier, Notification, SendContext or the error fields change. -->
 ### Writing a custom notifier
 
-A notifier is a package (or a local module) whose default export has `init()` and, optionally, `validateOptions()`. It only answers "how do I deliver this one notification?": the plugin decides what to send and when, stores it, retries it, makes sure one instance sends it, enforces timeouts and concurrency, and removes sensitive values first. The contract is **experimental until 1.1.0**.
+A notifier is a package (or a local module) whose default export has `init()` and, optionally, `validateOptions()`. It only answers "how do I deliver this one notification?": the plugin decides what to send and when, stores it, retries it, makes sure one instance sends it, enforces timeouts and concurrency, and removes sensitive values first. The contract is **experimental**: it may change in a minor version.
 
 ```ts
 import type { NotifierModule } from "@thinklogicinc/job-runs-provider-kit"; // types only, from 1.0
@@ -572,7 +543,7 @@ Then reference it by package name: `notifiers: { "team-chat": { provider: "my-ch
 | Read job runs | Seeing jobs, runs, data, logs and the settings page |
 | Trigger jobs and maintenance | "Run now" and "Run maintenance" |
 
-The admin pages use an admin-only API under `/job-runs` (from 0.6.0), behind these two permissions. It's internal to the plugin and may change between versions; nothing is exposed on the Content API.
+The admin pages use an admin-only API under `/job-runs`, behind these two permissions. It's internal to the plugin and may change between versions; nothing is exposed on the Content API.
 
 ---
 
@@ -606,7 +577,7 @@ Apps on Strapi cron usually have a task file, a home-made advisory lock, a log l
 - **Shutdown grace must fit your platform.** Keep `shutdownGraceMs` shorter than your host's termination grace period (for example, Azure Container Apps defaults to 30 s). Otherwise in-flight runs may not be marked `interrupted`.
 - **pnpm warns about the `react-intl` peer.** The plugin's admin uses Strapi admin's own `react-intl` (6.x), which isn't a dependency of your app, so pnpm may fill the peer with another package's newer copy and print an "unmet peer" warning. It's harmless: the admin shares one `react-intl` context, and the plugin works.
 - **Add-on providers run with full access to your app.** Install only providers you trust.
-- **Notifications are opt-in (from 0.5.0).** Turning notifications on isn't enough. Each rule must list the events it wants by name (there's no "all events" wildcard) and the jobs it covers. `"*"` covers every job, but only if you write it. Recovery messages are only sent if you list the `recovered` event. By default, a rule sends a failure message only when a job *starts* failing, not on every failed run, unless you set `policy: "every"`.
+- **Notifications are opt-in.** Turning notifications on isn't enough. Each rule must list the events it wants by name (there's no "all events" wildcard) and the jobs it covers. `"*"` covers every job, but only if you write it. Recovery messages are only sent if you list the `recovered` event. By default, a rule sends a failure message only when a job *starts* failing, not on every failed run, unless you set `policy: "every"`.
 
 ---
 

@@ -12,11 +12,11 @@
       "mongodb": true,
       "extraPackages": ["packages/job-runs-logs-mongodb"]
     },
-    { "strapi": "5.65.0", "node": "22.x", "db": "sqlite" },
-    { "strapi": "5.65.0", "node": "26.x", "db": "sqlite" },
-    { "strapi": "5.65.0", "node": "24.x", "db": "postgres", "e2e": true },
+    { "strapi": "5.66.0", "node": "22.x", "db": "sqlite" },
+    { "strapi": "5.66.0", "node": "26.x", "db": "sqlite" },
+    { "strapi": "5.66.0", "node": "24.x", "db": "postgres", "e2e": true },
     {
-      "strapi": "5.65.0",
+      "strapi": "5.66.0",
       "node": "24.x",
       "db": "postgres",
       "mongodb": true,

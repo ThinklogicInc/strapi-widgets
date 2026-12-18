@@ -1,6 +1,6 @@
 {
   "name": "@thinklogicinc/strapi-provider-job-runs-logs-mongodb",
-  "version": "1.0.0-rc.0",
+  "version": "1.0.0",
   "description": "A MongoDB log store for the job-runs Strapi plugin: run logs in MongoDB or Azure Cosmos DB for MongoDB (vCore).",
   "keywords": [
     "strapi",

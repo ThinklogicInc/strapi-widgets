@@ -1,5 +1,16 @@
 # @thinklogicinc/strapi-provider-job-runs-logs-mongodb
 
+## 1.0.0
+
+### Major Changes
+
+- 1.0.0 goes with Job Runs 1.0.0. The provider now declares its peer dependency on `@thinklogicinc/strapi-plugin-job-runs` (`^1.0.0`), so npm and pnpm warn when the plugin's major doesn't match. No change to its options, indexes or behaviour.
+
+### Patch Changes
+
+- Updated dependencies
+  - @thinklogicinc/strapi-plugin-job-runs@1.0.0
+
 ## 1.0.0-rc.0
 
 ### Major Changes

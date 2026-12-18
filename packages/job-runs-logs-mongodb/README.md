@@ -6,7 +6,7 @@ Use it when jobs log a lot and you'd rather keep that volume out of the Strapi d
 
 ## Requirements
 
-- `@thinklogicinc/strapi-plugin-job-runs` 0.9.0 or later
+- `@thinklogicinc/strapi-plugin-job-runs` 1.0.0 or later (the same major version)
 - Node.js 22, 24 or 26
 - One of:
   - **MongoDB 7.0 or later** (standalone, replica set or sharded; tested on 7.0, 8.0 and 9.0). MongoDB 8.0 itself refuses to start on Linux kernels 6.19 to 7.0.13; use kernel 7.0.14 or later, or MongoDB 7.0 or 9.0 ([MongoDB's 8.0 release notes](https://www.mongodb.com/docs/manual/release-notes/8.0/)).
@@ -77,7 +77,7 @@ Give the app a user limited to the log database:
 - **Batches aren't transactions.** The plugin saves a run's lines in batches. If a batch hits a line that already exists (same run and sequence number, which the plugin never sends on purpose), the save fails and the lines before it in that batch stay saved.
 - **Context is stored as a document.** Log context keys are kept as they are, including keys with `.` or `$`.
 - **Switching stores doesn't move old logs.** Lines saved before the switch stay in the previous store.
-- **Size:** about 250 bytes per typical line (a short message and ~200 bytes of context), and about 3.7 KB per line at Job Runs' default caps (~4 KB of context), compressed storage and indexes together. Deleted lines free space for new ones; the collection's files don't shrink unless you run `compact`. Measured on MongoDB 8.0 with 2.5 million lines: reading a page of a run's lines took about 2 ms.
+- **Size:** about 250 bytes per typical line (a short message and ~200 bytes of context), and about 3.7 KB per line at Job Runs' default caps (~4 KB of context), compressed storage and indexes together. Deleted lines free space for new ones; the collection's files don't shrink unless you run `compact`.
 
 ## Security
 

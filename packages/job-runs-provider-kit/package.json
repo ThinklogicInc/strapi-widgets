@@ -1,6 +1,6 @@
 {
   "name": "@thinklogicinc/job-runs-provider-kit",
-  "version": "1.0.0-rc.0",
+  "version": "1.0.0",
   "description": "Contracts and conformance suites for writing your own job-runs providers: run stores, log stores, locks and notifiers.",
   "keywords": [
     "strapi",

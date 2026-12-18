@@ -14,6 +14,7 @@ plugin organizes the entries.
 - Nothing the plugin stores is exposed on the Content API; every endpoint is admin-only and
   permission-checked.
 - **No telemetry.** The plugin collects nothing about you or your app, and sends nothing anywhere.
+- Listed on the [Strapi Marketplace](https://community.strapi.io/marketplace/content-tree).
 
 ### Tested versions
 
@@ -197,7 +198,7 @@ folders, bulk moves at 200 entries.
 
 ## Roadmap
 
-- 1.0.0 is on public npm. Next: a listing on the Strapi Marketplace.
+- 1.0.0 is on public npm and listed on the [Strapi Marketplace](https://community.strapi.io/marketplace/content-tree).
 
 ## License
 

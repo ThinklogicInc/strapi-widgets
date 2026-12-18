@@ -1,5 +1,15 @@
 # @thinklogicinc/strapi-plugin-job-runs
 
+## 1.0.0
+
+### Major Changes
+
+- Every run that starts now writes one `info` line to `strapi.log`, `[job-runs] <job> <runId>: started (<trigger>)`, with its structured fields under `jobRuns` (`event`, `jobName`, `runId`, `trigger`, `instance`), for monitoring that reads logs. The published type declarations are now one file per entry point and no longer import `@thinklogicinc/job-runs-provider-kit`, which adopters don't install. `StartResult` and `RunResult` now narrow on `!result.ran` in apps without `strictNullChecks` (Strapi's default), and `RunStatus` reserves `will-retry` for 1.2.0: no run has it yet, so treat it like `failed`.
+
+### Patch Changes
+
+- The admin's empty jobs list links to the README's Quick start, and a run with no saved log lines says which logs are captured (`ctx.log`, `strapi.log` and a logger you connected), with a link to the README. The README adds monitoring, pino recipes, a "Moving from Strapi cron" guide and screenshots.
+
 ## 1.0.0-rc.0
 
 ### Major Changes

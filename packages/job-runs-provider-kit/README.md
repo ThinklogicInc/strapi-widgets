@@ -1,6 +1,6 @@
 # Provider kit for Job Runs
 
-Contracts and conformance suites for writing your own [Job Runs](https://github.com/ThinklogicInc/strapi-widgets/tree/main/plugins/job-runs#readme) providers: run stores, log stores, locks and notifiers (the notifier contract is **experimental** until Job Runs 1.1.0). A provider is a package whose default export has an `init(options, deps)` method returning the store.
+Contracts and conformance suites for writing your own [Job Runs](https://github.com/ThinklogicInc/strapi-widgets/tree/main/plugins/job-runs#readme) providers: run stores, log stores, locks and notifiers (the notifier contract is **experimental**: it may change in a minor version). A provider is a package whose default export has an `init(options, deps)` method returning the store.
 
 You only need this package to **write** a provider. To use one, install the provider itself.
 

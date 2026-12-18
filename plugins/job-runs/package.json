@@ -1,6 +1,6 @@
 {
   "name": "@thinklogicinc/strapi-plugin-job-runs",
-  "version": "1.0.0-rc.0",
+  "version": "1.0.0",
   "description": "Records every run of a Strapi background job: status, timing, data and logs.",
   "keywords": [
     "strapi",
